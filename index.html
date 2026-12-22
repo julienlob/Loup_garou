@@ -193,6 +193,8 @@ input { width: 100%; height: 64px; border: 0; border-radius: 6px; padding: 0 16p
 .colonne.droite .colonne-dedans { gap: 40px; }
 .colonne.droite-etroite { left: 752px; width: 470px; }
 .tete { display: flex; flex-direction: column; gap: 16px; }
+.tete-vote { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 48px; }
+.compteur { flex: none; white-space: nowrap; }
 
 .entree { position: absolute; left: 96px; top: 0; bottom: 0; width: 560px; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
 .entree svg { width: 560px; height: 560px; flex: none; display: block; border-radius: 6px; background: var(--creme); fill: var(--encre); }
@@ -2555,8 +2557,8 @@ var qrcode = function() {
       parVote: 1200,           // un vote du dépouillement
       depouillementMax: 10000, // durée totale maximale du dépouillement
       campGagnant: 8000,       // avant la liste de tous les rôles
-      fictifMin: 2000,         // un joueur fictif joue entre fictifMin et fictifMax
-      fictifMax: 8000,
+      fictifMin: 1000,         // un joueur fictif joue entre fictifMin et fictifMax
+      fictifMax: 2000,
       reponseMax: 6000         // au-delà, un envoi est considéré comme perdu
     }
   };
@@ -3582,9 +3584,11 @@ ${volet('d', 1450)}
     },
     vote() {
       const second = etat.manche === 2;
-      const titre = second ? `<div class="titre t120">Égalité entre ${e(liste(etat.candidats.map(prenom)))}.<br>On revote.</div>` : '<div class="titre t104">Le conseil commence. À vos votes.</div>';
+      const titre = second ? `<div class="titre t88">Égalité entre ${e(liste(etat.candidats.map(prenom)))}.<br>On revote.</div>` : '<div class="titre t88">Le conseil commence.<br>À vos votes.</div>';
       const cases = etat.joueurs.map(j => fenetre(j, { detail: etat.votes[j.id] ? 'A voté' : etiquette(j), ambre: j.vivant && !!etat.votes[j.id], haut: second ? 200 : 220 })).join('');
-      return { vue: `vote${etat.tour}-${etat.manche}`, voile: .64, html: colonne(`<div class="tete">${titre}</div>${grille(cases)}`, 'pleine') };
+      const { fait, total } = R.progression(etat);
+      const compteur = `<div class="titre t88 ambre-texte compteur">${pluriel(fait, 'vote')} sur ${total}</div>`;
+      return { vue: `vote${etat.tour}-${etat.manche}`, voile: .64, html: colonne(`<div class="tete tete-vote">${titre}${compteur}</div>${grille(cases)}`, 'pleine') };
     },
     resultat() {
       if (etat.etape === 'depouillement') return vueDepouillement();
@@ -3840,8 +3844,9 @@ ${volet('d', 1450)}
     },
 
     vote() {
-      if (!vivant()) return milieu('Le conseil vote.', 'Un mort ne vote pas, et ne parle plus du jeu.') + animer();
-      return vueChoix('Qui élimines-tu ?', 'Voter', 'Changer mon vote', { titre: 'A voté.', phrase: 'Tu peux changer d’avis jusqu’à la clôture.' });
+      const { fait, total } = pub.progression, compte = estHote() ? ` ${pluriel(fait, 'vote')} sur ${total}.` : '';
+      if (!vivant()) return milieu('Le conseil vote.', 'Un mort ne vote pas, et ne parle plus du jeu.' + compte) + animer();
+      return vueChoix('Qui élimines-tu ?', 'Voter', 'Changer mon vote', { titre: 'A voté.', phrase: 'Tu peux changer d’avis jusqu’à la clôture.' + compte });
     },
 
     reveil() {
